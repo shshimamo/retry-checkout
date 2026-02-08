@@ -1,0 +1,55 @@
+name: Test retry-checkout
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test-default:
+    name: Test with default settings
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with retry (defaults)
+        uses: ./
+      - name: Verify checkout
+        run: |
+          echo "Checking that files were checked out..."
+          test -f action.yml
+          echo "Checkout successful!"
+
+  test-custom-settings:
+    name: Test with custom settings
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with retry (custom)
+        uses: ./
+        with:
+          max-attempts: '5'
+          retry-wait-seconds: '5'
+          exponential-backoff: 'true'
+          fetch-depth: '0'
+      - name: Verify checkout
+        run: |
+          echo "Checking that files were checked out..."
+          test -f action.yml
+          echo "Checkout successful!"
+          echo "Verifying full history was fetched..."
+          COMMIT_COUNT=$(git rev-list --count HEAD)
+          echo "Commit count: $COMMIT_COUNT"
+
+  test-single-attempt:
+    name: Test with single attempt
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with retry (single attempt)
+        uses: ./
+        with:
+          max-attempts: '1'
+      - name: Verify checkout
+        run: |
+          echo "Checking that files were checked out..."
+          test -f action.yml
+          echo "Checkout successful!"

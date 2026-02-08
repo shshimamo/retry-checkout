@@ -1,0 +1,218 @@
+name: 'Retry Checkout'
+description: 'A wrapper around actions/checkout with retry support for transient network failures'
+
+inputs:
+  # Retry-specific inputs
+  max-attempts:
+    description: 'Maximum number of checkout attempts (1-5)'
+    required: false
+    default: '3'
+  retry-wait-seconds:
+    description: 'Seconds to wait between retries'
+    required: false
+    default: '10'
+  exponential-backoff:
+    description: 'Use exponential backoff for retry intervals (wait * 2^(attempt-1))'
+    required: false
+    default: 'false'
+
+  # Transparent actions/checkout inputs
+  repository:
+    description: 'Repository name with owner'
+    required: false
+    default: ${{ github.repository }}
+  ref:
+    description: 'The branch, tag or SHA to checkout'
+    required: false
+    default: ''
+  token:
+    description: 'Personal access token'
+    required: false
+    default: ${{ github.token }}
+  path:
+    description: 'Relative path under $GITHUB_WORKSPACE to place the repository'
+    required: false
+    default: ''
+  clean:
+    description: 'Whether to execute git clean -ffdx && git reset --hard HEAD before fetching'
+    required: false
+    default: 'true'
+  fetch-depth:
+    description: 'Number of commits to fetch. 0 indicates all history for all branches and tags'
+    required: false
+    default: '1'
+  fetch-tags:
+    description: 'Whether to fetch tags'
+    required: false
+    default: 'false'
+  submodules:
+    description: 'Whether to checkout submodules'
+    required: false
+    default: 'false'
+  lfs:
+    description: 'Whether to download Git-LFS files'
+    required: false
+    default: 'false'
+  persist-credentials:
+    description: 'Whether to configure the token or SSH key with the local git config'
+    required: false
+    default: 'true'
+
+runs:
+  using: 'composite'
+  steps:
+    # Attempt 1 (always runs)
+    - name: 'Checkout (attempt 1)'
+      id: attempt1
+      uses: actions/checkout@v4
+      continue-on-error: true
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        clean: ${{ inputs.clean }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        submodules: ${{ inputs.submodules }}
+        lfs: ${{ inputs.lfs }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+
+    # Sleep before attempt 2
+    - name: 'Wait before retry 2'
+      if: steps.attempt1.outcome == 'failure' && inputs.max-attempts >= 2
+      shell: bash
+      run: |
+        if [ "${{ inputs.exponential-backoff }}" = "true" ]; then
+          WAIT=$(( ${{ inputs.retry-wait-seconds }} * 1 ))
+        else
+          WAIT=${{ inputs.retry-wait-seconds }}
+        fi
+        echo "Attempt 1 failed. Retrying in ${WAIT}s..."
+        sleep $WAIT
+
+    # Attempt 2
+    - name: 'Checkout (attempt 2)'
+      id: attempt2
+      if: steps.attempt1.outcome == 'failure' && inputs.max-attempts >= 2
+      uses: actions/checkout@v4
+      continue-on-error: true
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        clean: ${{ inputs.clean }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        submodules: ${{ inputs.submodules }}
+        lfs: ${{ inputs.lfs }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+
+    # Sleep before attempt 3
+    - name: 'Wait before retry 3'
+      if: steps.attempt2.outcome == 'failure' && inputs.max-attempts >= 3
+      shell: bash
+      run: |
+        if [ "${{ inputs.exponential-backoff }}" = "true" ]; then
+          WAIT=$(( ${{ inputs.retry-wait-seconds }} * 2 ))
+        else
+          WAIT=${{ inputs.retry-wait-seconds }}
+        fi
+        echo "Attempt 2 failed. Retrying in ${WAIT}s..."
+        sleep $WAIT
+
+    # Attempt 3
+    - name: 'Checkout (attempt 3)'
+      id: attempt3
+      if: steps.attempt2.outcome == 'failure' && inputs.max-attempts >= 3
+      uses: actions/checkout@v4
+      continue-on-error: true
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        clean: ${{ inputs.clean }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        submodules: ${{ inputs.submodules }}
+        lfs: ${{ inputs.lfs }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+
+    # Sleep before attempt 4
+    - name: 'Wait before retry 4'
+      if: steps.attempt3.outcome == 'failure' && inputs.max-attempts >= 4
+      shell: bash
+      run: |
+        if [ "${{ inputs.exponential-backoff }}" = "true" ]; then
+          WAIT=$(( ${{ inputs.retry-wait-seconds }} * 4 ))
+        else
+          WAIT=${{ inputs.retry-wait-seconds }}
+        fi
+        echo "Attempt 3 failed. Retrying in ${WAIT}s..."
+        sleep $WAIT
+
+    # Attempt 4
+    - name: 'Checkout (attempt 4)'
+      id: attempt4
+      if: steps.attempt3.outcome == 'failure' && inputs.max-attempts >= 4
+      uses: actions/checkout@v4
+      continue-on-error: true
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        clean: ${{ inputs.clean }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        submodules: ${{ inputs.submodules }}
+        lfs: ${{ inputs.lfs }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+
+    # Sleep before attempt 5
+    - name: 'Wait before retry 5'
+      if: steps.attempt4.outcome == 'failure' && inputs.max-attempts >= 5
+      shell: bash
+      run: |
+        if [ "${{ inputs.exponential-backoff }}" = "true" ]; then
+          WAIT=$(( ${{ inputs.retry-wait-seconds }} * 8 ))
+        else
+          WAIT=${{ inputs.retry-wait-seconds }}
+        fi
+        echo "Attempt 4 failed. Retrying in ${WAIT}s..."
+        sleep $WAIT
+
+    # Attempt 5 (final attempt - no continue-on-error)
+    - name: 'Checkout (attempt 5)'
+      id: attempt5
+      if: steps.attempt4.outcome == 'failure' && inputs.max-attempts >= 5
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.token }}
+        path: ${{ inputs.path }}
+        clean: ${{ inputs.clean }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        submodules: ${{ inputs.submodules }}
+        lfs: ${{ inputs.lfs }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+
+    # Final result check
+    - name: 'Check checkout result'
+      if: steps.attempt1.outcome == 'failure'
+      shell: bash
+      run: |
+        # If we reach here and attempt1 failed, check if any subsequent attempt succeeded
+        if [ "${{ steps.attempt2.outcome }}" = "success" ] || \
+           [ "${{ steps.attempt3.outcome }}" = "success" ] || \
+           [ "${{ steps.attempt4.outcome }}" = "success" ] || \
+           [ "${{ steps.attempt5.outcome }}" = "success" ]; then
+          echo "Checkout succeeded after retry."
+          exit 0
+        fi
+        echo "All checkout attempts failed."
+        exit 1
