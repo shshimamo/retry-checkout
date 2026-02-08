@@ -12,6 +12,8 @@ jobs:
     name: Test with default settings
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
       - name: Checkout with retry (defaults)
         uses: ./
       - name: Verify checkout
@@ -24,6 +26,8 @@ jobs:
     name: Test with custom settings
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
       - name: Checkout with retry (custom)
         uses: ./
         with:
@@ -44,6 +48,8 @@ jobs:
     name: Test with single attempt
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
       - name: Checkout with retry (single attempt)
         uses: ./
         with:
